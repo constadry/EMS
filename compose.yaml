@@ -1,0 +1,47 @@
+name: ems-marking-tcp
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: marking
+      POSTGRES_USER: marking
+      POSTGRES_PASSWORD: marking
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U marking -d marking"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  server:
+    build:
+      context: .
+      dockerfile: src/Server/Dockerfile
+    environment:
+      ConnectionStrings__Database: Host=postgres;Port=5432;Database=marking;Username=marking;Password=marking
+      Tcp__Address: 0.0.0.0
+      Tcp__Port: 5000
+      Generator__IntervalMs: 500
+      Retry__DelayMs: 2000
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5000:5000"
+  client:
+    build:
+      context: .
+      dockerfile: src/Client/Dockerfile
+    environment:
+      Tcp__Host: server
+      Tcp__Port: 5000
+      Output__Path: /data/codes.txt
+      Retry__DelayMs: 2000
+    depends_on:
+      - server
+    volumes:
+      - ./data:/data
+
+volumes:
+  postgres_data:
