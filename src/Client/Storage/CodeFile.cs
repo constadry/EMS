@@ -1,5 +1,7 @@
 using System.Text;
 
+namespace Client.Storage;
+
 public sealed class CodeFile : IAsyncDisposable
 {
     private readonly FileStream stream;
@@ -47,6 +49,8 @@ public sealed class CodeFile : IAsyncDisposable
             if (completeLength != stream.Length) stream.SetLength(completeLength);
         }
 
+        await stream.FlushAsync(token);
+        stream.Flush(flushToDisk: true);
         stream.Position = 0;
         using var reader = new StreamReader(stream, Encoding.UTF8, false, leaveOpen: true);
         while (await reader.ReadLineAsync(token) is { } code) codes.Add(code);

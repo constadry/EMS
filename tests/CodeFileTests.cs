@@ -1,3 +1,4 @@
+using Client.Storage;
 using Xunit;
 
 public sealed class CodeFileTests

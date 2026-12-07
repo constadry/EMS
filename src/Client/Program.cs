@@ -1,8 +1,11 @@
-var builder = Host.CreateApplicationBuilder(args);
-builder.Services.AddSingleton(new ClientSettings(
-    builder.Configuration["Tcp:Host"] ?? "localhost",
-    int.Parse(builder.Configuration["Tcp:Port"] ?? "5000"),
-    builder.Configuration["Output:Path"] ?? "data/codes.txt",
-    int.Parse(builder.Configuration["Retry:DelayMs"] ?? "2000")));
+using Client.Configuration;
+using Client.Tcp;
+
+var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+{
+    Args = args,
+    ContentRootPath = AppContext.BaseDirectory
+});
+builder.Services.AddClientOptions(builder.Configuration);
 builder.Services.AddHostedService<TcpClientService>();
 await builder.Build().RunAsync();

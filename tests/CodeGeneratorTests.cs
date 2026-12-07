@@ -1,3 +1,4 @@
+using Server.Marking;
 using Xunit;
 
 public sealed class CodeGeneratorTests

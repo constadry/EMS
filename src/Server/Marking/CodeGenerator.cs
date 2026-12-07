@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
 
+namespace Server.Marking;
+
 public sealed class CodeGenerator
 {
     private const string Alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";

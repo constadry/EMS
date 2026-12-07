@@ -1,14 +1,18 @@
 using Npgsql;
+using Server.Configuration;
+using Server.Data;
+using Server.Marking;
+using Server.Tcp;
 
-var builder = Host.CreateApplicationBuilder(args);
-builder.Services.AddSingleton(new ServerSettings(
-    builder.Configuration["Tcp:Address"] ?? "0.0.0.0",
-    int.Parse(builder.Configuration["Tcp:Port"] ?? "5000"),
-    int.Parse(builder.Configuration["Generator:IntervalMs"] ?? "500"),
-    int.Parse(builder.Configuration["Retry:DelayMs"] ?? "2000")));
+var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+{
+    Args = args,
+    ContentRootPath = AppContext.BaseDirectory
+});
+builder.Services.AddServerOptions(builder.Configuration);
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(
     builder.Configuration.GetConnectionString("Database")
-    ?? "Host=localhost;Port=5432;Database=marking;Username=marking;Password=marking"));
+    ?? throw new InvalidOperationException("Не задана строка подключения ConnectionStrings:Database")));
 builder.Services.AddSingleton<CodeStore>();
 builder.Services.AddSingleton<CodeGenerator>();
 builder.Services.AddHostedService<GenerationService>();

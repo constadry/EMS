@@ -1,5 +1,12 @@
+using Microsoft.Extensions.Options;
+using Server.Configuration;
+using Server.Data;
+
+namespace Server.Marking;
+
 public sealed class GenerationService(
-    CodeStore store, CodeGenerator generator, ServerSettings settings,
+    CodeStore store, CodeGenerator generator, IOptions<GeneratorOptions> generatorOptions,
+    IOptions<RetryOptions> retryOptions,
     ILogger<GenerationService> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -9,7 +16,7 @@ public sealed class GenerationService(
             try
             {
                 await store.InitializeAsync(stoppingToken);
-                using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(settings.IntervalMs));
+                using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(generatorOptions.Value.IntervalMs));
                 while (await timer.WaitForNextTickAsync(stoppingToken))
                 {
                     while (!await store.AddAsync(generator.Generate(), stoppingToken)) { }
@@ -18,8 +25,8 @@ public sealed class GenerationService(
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception ex)
             {
-                logger.LogWarning(ex, "Ошибка записи в PostgreSQL; повтор через {Delay} мс", settings.RetryDelayMs);
-                await Task.Delay(settings.RetryDelayMs, stoppingToken);
+                logger.LogWarning(ex, "Ошибка записи в PostgreSQL; повтор через {Delay} мс", retryOptions.Value.DelayMs);
+                await Task.Delay(retryOptions.Value.DelayMs, stoppingToken);
             }
         }
     }

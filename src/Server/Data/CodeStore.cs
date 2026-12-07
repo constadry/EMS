@@ -1,7 +1,13 @@
 using Npgsql;
 
+namespace Server.Data;
+
 public sealed class CodeStore(NpgsqlDataSource dataSource)
 {
+    private readonly TaskCompletionSource initialized = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public Task WaitForInitializationAsync(CancellationToken token) => initialized.Task.WaitAsync(token);
+
     public async Task InitializeAsync(CancellationToken token)
     {
         const string sql = """
@@ -15,6 +21,7 @@ public sealed class CodeStore(NpgsqlDataSource dataSource)
             """;
         await using var command = dataSource.CreateCommand(sql);
         await command.ExecuteNonQueryAsync(token);
+        initialized.TrySetResult();
     }
 
     public async Task<bool> AddAsync(string code, CancellationToken token)
